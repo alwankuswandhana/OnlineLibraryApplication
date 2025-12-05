@@ -1,41 +1,560 @@
-# Prerequisites
-*.d
+#include <iostream>
+#include <string>
+#include <vector>
+#include <fstream>
+#include <limits>
 
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
+using namespace std;
 
-# Precompiled Headers
-*.gch
-*.pch
+struct Book {
+    string title;
+    string author;
+    string snum;
+    bool borrowed;
+};
 
-# Linker files
-*.ilk
+vector<Book> books;
 
-# Debugger Files
-*.pdb
+const string BOOKFILE = "books.txt";
 
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
+struct User {
+    string username;
+    string password; 
+};
 
-# Fortran module files
-*.mod
-*.smod
+vector<User> users;            
+const string USERFILE = "users.txt";
 
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
+void adm();
+void usr();
+void addBook();
+void editBook();
+void deleteBook();
+void listBooks(bool showIndex = true);
+void loadBooksFromFile();
+void saveBooksToFile();
+void borrowBook();
+void returnBook();
+void clearInput();
 
-# Executables
-*.exe
-*.out
-*.app
+void loadUsers();
+void saveUsers();
+bool registerUser();
+bool loginUser();
+string simpleHash(const string& s);
 
-# debug information files
-*.dwo
+void listUsers(bool showIndex = true);
+void editUser();
+void deleteUser();
+
+int main() {
+    loadBooksFromFile();
+    loadUsers(); 
+
+    while (true) {
+        int num;
+        cout << "Enter as :\n"
+             << "1. Admin\n"
+             << "2. User\n"
+             << "3. List Books\n"
+             << "4. Exit\n"
+             << "Enter Number : ";
+        cin >> num;
+
+        system("cls");
+
+        switch (num) {
+            case 1: adm(); break;
+            case 2: usr(); break;
+            case 3: listBooks(); break;
+            case 4:
+                cout << "Saving data...\n";
+                saveBooksToFile();
+                saveUsers();
+                cout << "Exit from Program\n";
+                return 0;
+        }
+    }
+}
+
+// Load Books 
+void loadBooksFromFile() {
+    ifstream file(BOOKFILE);
+    if (!file.is_open()) return;
+
+    string title, author, snum, borrowedStr;
+
+    while (getline(file, title)) {
+        if (!getline(file, author)) break;
+        if (!getline(file, snum)) break;
+        if (!getline(file, borrowedStr)) break;
+
+        Book b;
+        b.title = title;
+        b.author = author;
+        b.snum = snum;
+        b.borrowed = (borrowedStr == "1");
+
+        books.push_back(b);
+    }
+    file.close();
+}
+
+// Save Books to File
+void saveBooksToFile() {
+    ofstream file(BOOKFILE);
+    if (!file.is_open()) {
+        cout << "Error saving file.\n";
+        return;
+    }
+
+    for (auto &b : books) {
+        file << b.title << "\n";
+        file << b.author << "\n";
+        file << b.snum << "\n";
+        file << (b.borrowed ? "1" : "0") << "\n";
+    }
+}
+
+// Admin Menu
+void adm() {
+    const string admin_name  = "Aztawan";
+    const string admin_id    = "AAA25";
+    const string admin_mail = "Aztawan@mail.com";
+
+    string name, email, adminid;
+
+    cout << "Enter Admin Data\n";
+    cout << "Name     : "; 
+    cin >> name;
+
+    cout << "Admin ID : "; 
+    cin >> adminid;
+
+    cout << "Email    : "; 
+    cin >> email;
+
+    if (name != admin_name || adminid != admin_id || email != admin_mail) {
+        cout << "\nACCESS DENIED. Incorrect admin credentials!\n";
+        system("pause");
+        system("cls");
+        return;
+    }
+
+    cout << "\nLogin Successful!\n";
+    system("pause");
+    system("cls");
+
+    int choice;
+
+    while (true) {
+        cout << "\n--- Admin Menu ---\n";
+        cout << "1. Add Book\n";
+        cout << "2. Edit Book\n";
+        cout << "3. Delete Book\n";
+        cout << "4. View Books\n";
+        cout << "5. List Users\n"; 
+        cout << "6. Edit User\n";   
+        cout << "7. Delete User\n"; 
+        cout << "8. Back\n";
+        cout << "Choice: ";
+        cin >> choice;
+
+        system("cls");
+
+        switch (choice) {
+            case 1: addBook(); break;
+            case 2: editBook(); break;
+            case 3: deleteBook(); break;
+            case 4: listBooks(true); break;
+            case 5: listUsers(true); break;
+            case 6: editUser(); break;
+            case 7: deleteUser(); break;
+            case 8:
+                return; 
+        }
+        system("cls");
+    }
+}
+
+// User Menu
+void usr() {
+    bool loggedIn = false;  
+
+    int choice;
+    do {
+        cout << "\n--- User System ---\n";
+        cout << "1. Register\n";
+        cout << "2. Login\n";
+        cout << "3. Back\n";
+        cout << "Choose: ";
+        cin >> choice;
+
+        if (choice == 1) {
+            if (registerUser()) {
+            }
+        }
+        else if (choice == 2) {
+            if (loginUser()) {
+                loggedIn = true;
+                break;    
+            }
+        }
+
+    } while (choice != 3);
+
+    if (!loggedIn) return;
+
+    // User Menu (only after successful login)
+    while (true) {
+        cout << "\n--- User Menu ---\n";
+        cout << "1. Borrow Book\n";
+        cout << "2. Return Book\n";
+        cout << "3. View Books\n";
+        cout << "4. Logout\n";
+        cout << "Choice: ";
+        cin >> choice;
+
+        system("cls");
+
+        switch (choice) {
+            case 1: borrowBook(); break;
+            case 2: returnBook(); break;
+            case 3: listBooks(true); break;
+            case 4: return;
+            default:
+                cout << "Invalid choice.\n";
+                break;
+        }
+    }
+}
+
+// Load users from file
+void loadUsers() {
+    users.clear();
+    ifstream file(USERFILE);
+    if (!file.is_open()) return;
+
+    User u;
+    while (file >> u.username >> u.password) {
+        users.push_back(u);
+    }
+    file.close();
+}
+
+// Save users to file 
+void saveUsers() {
+    ofstream file(USERFILE);
+    if (!file.is_open()) {
+        cout << "Error saving users file.\n";
+        return;
+    }
+    for (auto &u : users) {
+        file << u.username << " " << u.password << endl;
+    }
+    file.close();
+}
+
+string simpleHash(const string& s) {
+    string h = s;
+    for (char &c : h) c = c + 2; 
+    return h;
+}
+
+// Register user
+bool registerUser() {
+    string username, password;
+
+    cout << "\nEnter new username: ";
+    cin >> username;
+
+    for (auto &u : users) {
+        if (u.username == username) {
+            cout << "Username already exists!\n";
+            return false;
+        }
+    }
+
+    cout << "Enter password: ";
+    cin >> password;
+
+    User newUser;
+    newUser.username = username;
+    newUser.password = simpleHash(password);
+
+    users.push_back(newUser);
+    saveUsers();
+
+    cout << "Registration successful!\n";
+    return true;
+}
+
+// Login user 
+bool loginUser() {
+    string username, password;
+
+    cout << "\nUsername: ";
+    cin >> username;
+    cout << "Password: ";
+    cin >> password;
+
+    string hashed = simpleHash(password);
+
+    for (auto &u : users) {
+        if (u.username == username && u.password == hashed) {
+            cout << "Login successful! Welcome, " << username << "!\n";
+            return true;
+        }
+    }
+
+    cout << "Incorrect username or password.\n";
+    return false;
+}
+
+// Add Books 
+void addBook() {
+    Book b;
+    cout << "--- Add New Book ---\n";
+
+    cin.ignore();
+    cout << "Title  : ";
+    getline(cin, b.title);
+
+    cout << "Author : ";
+    getline(cin, b.author);
+
+    cout << "Serial Number : ";
+    getline(cin, b.snum);
+
+    b.borrowed = false;
+    books.push_back(b);
+    saveBooksToFile();
+
+    cout << "Book added.\n";
+}
+
+// List of Books 
+void listBooks(bool showIndex) {
+    if (books.empty()) {
+        cout << "No books available.\n";
+        cout << "\nPress ENTER to continue...";
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cin.get();
+        return;
+    }
+
+    cout << "--- BOOK LIST ---\n";
+    for (size_t i = 0; i < books.size(); i++) {
+        if (showIndex) cout << i + 1 << ". ";
+        cout << "\"" << books[i].title << "\" by " << books[i].author
+             << " [" << books[i].snum << "] - "
+             << (books[i].borrowed ? "Borrowed" : "Available") << "\n";
+    }
+
+    cout << "\nPress ENTER to continue...";
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    cin.get();
+}
+
+// Edit Books 
+void editBook() {
+    if (books.empty()) {
+        cout << "No books to edit.\n";
+        return;
+    }
+
+    listBooks(true);
+    cout << "Enter book number to edit: ";
+    int idx;
+    cin >> idx;
+
+    if (idx < 1 || idx > (int)books.size()) {
+        cout << "Invalid index.\n";
+        return;
+    }
+
+    idx--;
+
+    cin.ignore();
+    string temp;
+
+    cout << "New title (leave blank to keep): ";
+    getline(cin, temp);
+    if (!temp.empty()) books[idx].title = temp;
+
+    cout << "New author (leave blank to keep): ";
+    getline(cin, temp);
+    if (!temp.empty()) books[idx].author = temp;
+
+    cout << "New serial (leave blank to keep): ";
+    getline(cin, temp);
+    if (!temp.empty()) books[idx].snum = temp;
+
+    saveBooksToFile();
+    cout << "Book updated.\n";
+}
+
+// Delete Books 
+void deleteBook() {
+    if (books.empty()) {
+        cout << "No books to delete.\n";
+        return;
+    }
+
+    listBooks(true);
+    cout << "Enter book number to delete: ";
+    int idx;
+    cin >> idx;
+
+    if (idx < 1 || idx > (int)books.size()) {
+        cout << "Invalid index.\n";
+        return;
+    }
+
+    books.erase(books.begin() + (idx - 1));
+    saveBooksToFile();
+
+    cout << "Book deleted.\n";
+}
+
+// Borrow Books
+void borrowBook() {
+    if (books.empty()) {
+        cout << "No books available to borrow.\n";
+        cout << "Press ENTER to continue...";
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cin.get();
+        return;
+    }
+
+    listBooks(true);
+    cout << "Enter book number to borrow (0 to cancel): ";
+    int idx;
+    if (!(cin >> idx)) {
+        clearInput();
+        cout << "Invalid input.\nPress ENTER to continue...";
+        cin.get();
+        return;
+    }
+    if (idx == 0) return;
+    if (idx < 1 || idx > (int)books.size()) {
+        cout << "Invalid index.\nPress ENTER to continue...";
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cin.get();
+        return;
+    }
+
+    if (books[idx - 1].borrowed) {
+        cout << "Book already borrowed.\n";
+    } else {
+        books[idx - 1].borrowed = true;
+        saveBooksToFile();
+        cout << "Book borrowed!\n";
+    }
+
+    cout << "Press ENTER to continue...";
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    cin.get();
+}
+
+// Return Books
+void returnBook() {
+    listBooks(true);
+    cout << "Enter book to return: ";
+    int idx;
+    cin >> idx;
+
+    if (idx < 1 || idx > (int)books.size()) {
+        cout << "Invalid.\n";
+        return;
+    }
+
+    books[idx - 1].borrowed = false;
+    saveBooksToFile();
+    cout << "Book returned.\n";
+}
+
+void clearInput() {
+    cin.clear();
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+}
+
+// List Users 
+void listUsers(bool showIndex) {
+    if (users.empty()) {
+        cout << "No users available.\n";
+        cout << "\nPress ENTER to continue...";
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cin.get();
+        return;
+    }
+
+    cout << "--- User List ---\n";
+    for (int i = 0; i < (int)users.size(); i++) {
+        if (showIndex) cout << i + 1 << ". ";
+        cout << "Username: " << users[i].username << "\n";
+    }
+
+    cout << "\nPress ENTER to continue...";
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    cin.get();
+}
+
+// Edit User
+void editUser() {
+    if (users.empty()) {
+        cout << "No users to edit.\n";
+        return;
+    }
+
+    listUsers(true);
+    cout << "Enter user number to edit: ";
+    int idx;
+    cin >> idx;
+
+    if (idx < 1 || idx > (int)users.size()) {
+        cout << "Invalid index.\n";
+        return;
+    }
+
+    idx--;
+
+    cin.ignore();
+    string temp;
+
+    cout << "New username (leave blank to keep): ";
+    getline(cin, temp);
+    if (!temp.empty()) users[idx].username = temp;
+
+    cout << "New password (leave blank to keep): ";
+    getline(cin, temp);
+    if (!temp.empty()) {
+        users[idx].password = simpleHash(temp);
+    }
+
+    saveUsers();
+    cout << "User updated.\n";
+}
+
+// Delete User
+void deleteUser() {
+    if (users.empty()) {
+        cout << "No users to delete.\n";
+        return;
+    }
+
+    listUsers(true);
+    cout << "Enter user number to delete: ";
+    int idx;
+    cin >> idx;
+
+    if (idx < 1 || idx > (int)users.size()) {
+        cout << "Invalid index.\n";
+        return;
+    }
+
+    users.erase(users.begin() + (idx - 1));
+    saveUsers();
+
+    cout << "User deleted.\n";
+}
